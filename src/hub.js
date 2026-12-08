@@ -773,7 +773,7 @@ export class NetgearHub {
         throw err;
       }
       logger.warn(`Switch ${this.label(state)}: ${err.message}`);
-      if (err.kind !== ERROR_KINDS.UNREACHABLE) {
+      if (err.kind !== ERROR_KINDS.UNREACHABLE && err.kind !== ERROR_KINDS.SETTING_UNREAD) {
         await this.dropClient(state);
       }
       throw new ActionFailure(

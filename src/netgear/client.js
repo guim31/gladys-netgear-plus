@@ -365,11 +365,18 @@ export class SwitchClient {
       await this.postPoe((config, hash) => {
         const current = SwitchClient.poePort(config, port);
         if (this.family === FAMILIES.ISS) {
+          // The form sends the limit back: a guessed one would change it.
+          if (!Number.isFinite(current.limitW)) {
+            throw new NetgearError(
+              ERROR_KINDS.SETTING_UNREAD,
+              `power limit of port ${port} not found on the PoE page, command not sent`,
+            );
+          }
           return {
             TYPE: 'submitPoe',
             PORT_NO: port,
             // The limit in tenths of a watt; the others keep their value.
-            POWER_LIMIT_VALUE: Math.round((current.limitW ?? 30) * 10),
+            POWER_LIMIT_VALUE: Math.round(current.limitW * 10),
             PRIORITY: 'NOTSET',
             POWER_MODE: 'NOTSET',
             POWER_LIMIT_TYPE: 'NOTSET',

@@ -13,6 +13,8 @@ export const ERROR_KINDS = Object.freeze({
   SESSIONS: 'sessions',
   // A web server answers, but not one of the two supported firmware families.
   UNSUPPORTED: 'unsupported',
+  // A setting a command must send back was not found on the page: not sent.
+  SETTING_UNREAD: 'setting_unread',
   // The switch refused a command (PoE), or answered something unexpected.
   PROTOCOL: 'protocol',
 });

@@ -404,3 +404,25 @@ test('a traffic rate going to 0 or leaving 0 is always published', async (t) => 
   await w.hub.publishStates();
   assert.equal(w.fake.lastState(rx), 0.03, 'a small move stays under the dead band');
 });
+
+test('a PoE command refused because the power limit is unreadable says so, in red', async (t) => {
+  const w = await world(t, { models: ['GS316EPP'], extraConfig: { allow_poe_control: true } });
+  await createAll(w);
+  const render = w.switch.render.bind(w.switch);
+  w.switch.render = (name) =>
+    name === 'poePortConf.html'
+      ? render(name).replace(
+          /class="bold-title Power-Limit-text">[^<]*</g,
+          'class="bold-title Power-Limit-text"><',
+        )
+      : render(name);
+  const device = w.fake.discoveredDevices[0];
+  const ack = await w.fake.sceneAction('set_poe_port', {
+    switch: device.external_id,
+    port: 1,
+    state: 'off',
+  });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /limite de puissance du port illisible.*commande non envoyée/);
+  assert.equal(w.switch.posts.length, 0);
+});

@@ -88,6 +88,12 @@ export const ERROR_TEXT = {
     de: 'Modell oder Firmware nicht unterstützt (siehe Dokumentation)',
     es: 'modelo o firmware no compatible (consulte la documentación)',
   },
+  [ERROR_KINDS.SETTING_UNREAD]: {
+    en: 'power limit of the port not read on the switch: command not sent',
+    fr: 'limite de puissance du port illisible sur le switch : commande non envoyée',
+    de: 'Leistungsgrenze des Ports am Switch nicht lesbar: Befehl nicht gesendet',
+    es: 'límite de potencia del puerto ilegible en el switch: orden no enviada',
+  },
   [ERROR_KINDS.PROTOCOL]: {
     en: 'unexpected answer from the switch, see the logs',
     fr: 'réponse inattendue du switch, voir les logs',

@@ -262,3 +262,23 @@ test('a failed first PoE probe is not taken for "no PoE"', async (t) => {
   fail = false;
   assert.equal((await c.read()).ports.filter((p) => p.poe).length, 8);
 });
+
+test('iss family: no power limit read on the page, no PoE change sent', async (t) => {
+  const { fake, client: c } = await client(t, 'GS316EPP');
+  await c.read();
+  const render = fake.render.bind(fake);
+  fake.render = (name) =>
+    name === 'poePortConf.html'
+      ? render(name).replace(
+          /class="bold-title Power-Limit-text">[^<]*</g,
+          'class="bold-title Power-Limit-text"><',
+        )
+      : render(name);
+  await assert.rejects(
+    c.setPoe(2, false),
+    (err) => err.kind === ERROR_KINDS.SETTING_UNREAD && /port 2/.test(err.message),
+  );
+  assert.equal(fake.posts.length, 0, 'nothing posted');
+  await c.cyclePoe(2); // a power cycle sends no limit
+  assert.equal(fake.posts.at(-1).TYPE, 'resetPoe');
+});
