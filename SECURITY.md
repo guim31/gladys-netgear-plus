@@ -30,6 +30,21 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration holds:
+
+- the password of the web interface of the switches, stored by Gladys in the
+  configuration of the integration (`secret` fields), sent only to the
+  switches, as an MD5 hash mixed with the random value of their login page
+  (the way their login page does it), and never logged;
+- the session cookie or token each switch returns, in memory only. Nothing is
+  written under `/data`.
+
+Network: HTTP requests to the addresses of the switches typed in the
+configuration, nothing else (no cloud, no other host). The web interface of
+these switches is plain HTTP: anyone able to watch your network can see the
+session, as with a browser. With "Allow PoE control" (off by default), the
+integration can cut the power of the devices the switch powers.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the firmware of the switches.

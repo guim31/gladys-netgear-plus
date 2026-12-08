@@ -1,177 +1,664 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "NETGEAR Plus switches",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "NETGEAR Plus switches: link and traffic of each port, PoE power, PoE restart.",
+    "fr": "Switchs NETGEAR Plus : lien et trafic de chaque port, puissance PoE, redémarrage PoE.",
+    "de": "NETGEAR-Plus-Switches: Verbindung und Datenverkehr je Port, PoE-Leistung, PoE-Neustart.",
+    "es": "Switches NETGEAR Plus: enlace y tráfico de cada puerto, potencia PoE, reinicio PoE."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-netgear-plus:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-netgear-plus/main/cover.png",
+  "categories": ["network"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Your NETGEAR Plus switches",
+        "fr": "Vos switchs NETGEAR Plus",
+        "de": "Deine NETGEAR-Plus-Switches",
+        "es": "Sus switches NETGEAR Plus"
       },
-      "links": [
+      "description": {
+        "en": "Smart Managed Plus switches (GS305EP, GS308EP, GS316EP, GS108Ev4…), read through their web interface with the password of that interface. Give each switch a fixed address in your router. Developed without the hardware: feedback welcome.",
+        "fr": "Switchs Smart Managed Plus (GS305EP, GS308EP, GS316EP, GS108Ev4…), lus par leur interface web avec le mot de passe de cette interface. Donnez à chaque switch une adresse fixe dans votre box. Développée sans le matériel : vos retours sont les bienvenus.",
+        "de": "Smart-Managed-Plus-Switches (GS305EP, GS308EP, GS316EP, GS108Ev4…), gelesen über ihre Weboberfläche mit deren Passwort. Gib jedem Switch eine feste Adresse in deinem Router. Ohne die Hardware entwickelt: Rückmeldungen willkommen.",
+        "es": "Switches Smart Managed Plus (GS305EP, GS308EP, GS316EP, GS108Ev4…), leídos por su interfaz web con la contraseña de esa interfaz. Asigne a cada switch una dirección fija en su router. Desarrollada sin el hardware: sus comentarios son bienvenidos."
+      }
+    },
+    {
+      "key": "hosts",
+      "type": "string",
+      "label": {
+        "en": "Switch addresses",
+        "fr": "Adresses des switchs",
+        "de": "Adressen der Switches",
+        "es": "Direcciones de los switches"
+      },
+      "description": {
+        "en": "IP addresses of the switches sharing the password below, separated by commas.",
+        "fr": "Adresses IP des switchs qui partagent le mot de passe ci-dessous, séparées par des virgules.",
+        "de": "IP-Adressen der Switches mit dem Passwort unten, durch Kommas getrennt.",
+        "es": "Direcciones IP de los switches que comparten la contraseña de abajo, separadas por comas."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.20, 192.168.1.21",
+        "fr": "ex. 192.168.1.20, 192.168.1.21",
+        "de": "z. B. 192.168.1.20, 192.168.1.21",
+        "es": "p. ej. 192.168.1.20, 192.168.1.21"
+      },
+      "required": true,
+      "default": ""
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "description": {
+        "en": "The password of the web interface of these switches (printed under the switch until you change it).",
+        "fr": "Le mot de passe de l'interface web de ces switchs (imprimé sous le switch tant que vous ne l'avez pas changé).",
+        "de": "Das Passwort der Weboberfläche dieser Switches (unter dem Switch aufgedruckt, bis du es änderst).",
+        "es": "La contraseña de la interfaz web de estos switches (impresa debajo del switch hasta que la cambie)."
+      },
+      "required": true
+    },
+    {
+      "key": "other_switches",
+      "type": "section",
+      "label": {
+        "en": "Switches with another password",
+        "fr": "Switchs avec un autre mot de passe",
+        "de": "Switches mit einem anderen Passwort",
+        "es": "Switches con otra contraseña"
+      },
+      "description": {
+        "en": "Optional: a second group of switches, with their own password.",
+        "fr": "Facultatif : un second groupe de switchs, avec leur propre mot de passe.",
+        "de": "Optional: eine zweite Gruppe von Switches mit eigenem Passwort.",
+        "es": "Opcional: un segundo grupo de switches, con su propia contraseña."
+      }
+    },
+    {
+      "key": "hosts_2",
+      "type": "string",
+      "label": {
+        "en": "Switch addresses (2)",
+        "fr": "Adresses des switchs (2)",
+        "de": "Adressen der Switches (2)",
+        "es": "Direcciones de los switches (2)"
+      },
+      "description": {
+        "en": "IP addresses of the switches sharing the password below, separated by commas.",
+        "fr": "Adresses IP des switchs qui partagent le mot de passe ci-dessous, séparées par des virgules.",
+        "de": "IP-Adressen der Switches mit dem Passwort unten, durch Kommas getrennt.",
+        "es": "Direcciones IP de los switches que comparten la contraseña de abajo, separadas por comas."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.22",
+        "fr": "ex. 192.168.1.22",
+        "de": "z. B. 192.168.1.22",
+        "es": "p. ej. 192.168.1.22"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "password_2",
+      "type": "secret",
+      "label": {
+        "en": "Password (2)",
+        "fr": "Mot de passe (2)",
+        "de": "Passwort (2)",
+        "es": "Contraseña (2)"
+      },
+      "description": {
+        "en": "The password of the web interface of the switches of this second group.",
+        "fr": "Le mot de passe de l'interface web des switchs de ce second groupe.",
+        "de": "Das Passwort der Weboberfläche der Switches dieser zweiten Gruppe.",
+        "es": "La contraseña de la interfaz web de los switches de este segundo grupo."
+      },
+      "required": false
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often each switch is read (four pages of its web interface, two without PoE).",
+        "fr": "Fréquence de lecture de chaque switch (quatre pages de son interface web, deux sans PoE).",
+        "de": "Wie oft jeder Switch gelesen wird (vier Seiten seiner Weboberfläche, zwei ohne PoE).",
+        "es": "Con qué frecuencia se lee cada switch (cuatro páginas de su interfaz web, dos sin PoE)."
+      },
+      "required": false,
+      "default": "60",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "allow_poe_control",
+      "type": "boolean",
+      "label": {
+        "en": "Allow PoE control",
+        "fr": "Autoriser la commande du PoE",
+        "de": "PoE-Steuerung erlauben",
+        "es": "Permitir el control del PoE"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Lets Gladys turn the PoE of a port on or off and restart a port: a camera or an access point loses its power. Off: read only.",
+        "fr": "Permet à Gladys d'allumer ou de couper le PoE d'un port et de redémarrer un port : une caméra ou une borne Wi-Fi perd son alimentation. Décoché : lecture seule.",
+        "de": "Erlaubt Gladys, das PoE eines Ports ein- oder auszuschalten und einen Port neu zu starten: Eine Kamera oder ein Access Point verliert seinen Strom. Aus: nur lesen.",
+        "es": "Permite a Gladys encender o apagar el PoE de un puerto y reiniciar un puerto: una cámara o un punto de acceso pierde su alimentación. Desmarcado: solo lectura."
+      },
+      "required": false,
+      "default": false
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Language of the feature names and of the messages, set when a switch is added.",
+        "fr": "Langue des noms de fonctionnalités et des messages, fixés à l'ajout d'un switch.",
+        "de": "Sprache der Funktionsnamen und der Meldungen, beim Hinzufügen eines Switches festgelegt.",
+        "es": "Idioma de los nombres de las funciones y de los mensajes, fijados al añadir un switch."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Logs in to every switch again and reports what it reads.",
+        "fr": "Se reconnecte à chaque switch et indique ce qu'il lit.",
+        "de": "Meldet sich erneut bei jedem Switch an und zeigt, was gelesen wird.",
+        "es": "Vuelve a conectarse a cada switch e indica lo que lee."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "port_down",
+      "label": {
+        "en": "Switch port down",
+        "fr": "Port de switch tombé",
+        "de": "Switch-Port getrennt",
+        "es": "Puerto de switch caído"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A port with a link at the previous reading has lost it (cable unplugged, device off or crashed).",
+        "fr": "Un port qui avait un lien à la lecture précédente l'a perdu (câble débranché, appareil éteint ou planté).",
+        "de": "Ein Port mit Verbindung bei der vorherigen Abfrage hat sie verloren (Kabel gezogen, Gerät aus oder abgestürzt).",
+        "es": "Un puerto con enlace en la lectura anterior lo ha perdido (cable desconectado, dispositivo apagado o bloqueado)."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "switch",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Switch (empty: any)",
+            "fr": "Switch (vide : tous)",
+            "de": "Switch (leer: beliebig)",
+            "es": "Switch (vacío: cualquiera)"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "port",
+          "type": "number",
+          "label": {
+            "en": "Port (empty: any)",
+            "fr": "Port (vide : tous)",
+            "de": "Port (leer: beliebig)",
+            "es": "Puerto (vacío: cualquiera)"
+          },
+          "min": 1,
+          "max": 52
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "switch_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Switch",
+            "fr": "Switch",
+            "de": "Switch",
+            "es": "Switch"
+          }
+        },
+        {
+          "key": "port",
+          "type": "number",
+          "label": {
+            "en": "Port",
+            "fr": "Port",
+            "de": "Port",
+            "es": "Puerto"
+          }
+        },
+        {
+          "key": "port_name",
+          "type": "string",
+          "label": {
+            "en": "Port name",
+            "fr": "Nom du port",
+            "de": "Port-Name",
+            "es": "Nombre del puerto"
+          }
+        }
+      ]
+    },
+    {
+      "key": "switch_unreachable",
+      "label": {
+        "en": "Switch unreachable",
+        "fr": "Switch injoignable",
+        "de": "Switch nicht erreichbar",
+        "es": "Switch inaccesible"
+      },
+      "description": {
+        "en": "A switch no longer answers, two readings in a row (power cut, reboot, network).",
+        "fr": "Un switch ne répond plus, deux lectures de suite (coupure, redémarrage, réseau).",
+        "de": "Ein Switch antwortet nicht mehr, zwei Abfragen in Folge (Stromausfall, Neustart, Netzwerk).",
+        "es": "Un switch ya no responde, dos lecturas seguidas (corte, reinicio, red)."
+      },
+      "fields": [
+        {
+          "key": "switch",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Switch (empty: any)",
+            "fr": "Switch (vide : tous)",
+            "de": "Switch (leer: beliebig)",
+            "es": "Switch (vacío: cualquiera)"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "switch_name",
+          "type": "string",
+          "label": {
+            "en": "Switch",
+            "fr": "Switch",
+            "de": "Switch",
+            "es": "Switch"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "switch_back",
+      "label": {
+        "en": "Switch reachable again",
+        "fr": "Switch de nouveau joignable",
+        "de": "Switch wieder erreichbar",
+        "es": "Switch accesible de nuevo"
+      },
+      "description": {
+        "en": "A switch answers again after being unreachable, with the length of the outage.",
+        "fr": "Un switch répond de nouveau après avoir été injoignable, avec la durée de la coupure.",
+        "de": "Ein Switch antwortet wieder, nachdem er nicht erreichbar war, mit der Dauer des Ausfalls.",
+        "es": "Un switch vuelve a responder tras estar inaccesible, con la duración del corte."
+      },
+      "fields": [
+        {
+          "key": "switch",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Switch (empty: any)",
+            "fr": "Switch (vide : tous)",
+            "de": "Switch (leer: beliebig)",
+            "es": "Switch (vacío: cualquiera)"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "switch_name",
+          "type": "string",
+          "label": {
+            "en": "Switch",
+            "fr": "Switch",
+            "de": "Switch",
+            "es": "Switch"
+          }
+        },
+        {
+          "key": "down_minutes",
+          "type": "number",
+          "label": {
+            "en": "Outage (minutes)",
+            "fr": "Coupure (minutes)",
+            "de": "Ausfall (Minuten)",
+            "es": "Corte (minutos)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_poe_port",
+      "label": {
+        "en": "Turn the PoE of a port on or off",
+        "fr": "Allumer ou couper le PoE d'un port",
+        "de": "PoE eines Ports ein- oder ausschalten",
+        "es": "Encender o apagar el PoE de un puerto"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Only when \"Allow PoE control\" is ticked in the configuration.",
+        "fr": "Seulement si « Autoriser la commande du PoE » est coché dans la configuration.",
+        "de": "Nur wenn „PoE-Steuerung erlauben“ in der Konfiguration aktiviert ist.",
+        "es": "Solo si «Permitir el control del PoE» está marcado en la configuración."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "switch",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Switch",
+            "fr": "Switch",
+            "de": "Switch",
+            "es": "Switch"
+          },
           "required": true
-        }
-      ],
-      "outputs": [
+        },
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "port",
+          "type": "number",
+          "label": {
+            "en": "Port",
+            "fr": "Port",
+            "de": "Port",
+            "es": "Puerto"
+          },
+          "required": true,
+          "min": 1,
+          "max": 52
+        },
+        {
+          "key": "state",
+          "type": "select",
+          "label": {
+            "en": "PoE",
+            "fr": "PoE",
+            "de": "PoE",
+            "es": "PoE"
+          },
+          "required": true,
+          "default": "on",
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Allumé",
+                "de": "Ein",
+                "es": "Encendido"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Coupé",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "power_cycle_poe_port",
+      "label": {
+        "en": "Restart a PoE port",
+        "fr": "Redémarrer un port PoE",
+        "de": "PoE-Port neu starten",
+        "es": "Reiniciar un puerto PoE"
+      },
+      "description": {
+        "en": "Cuts the PoE of the port for a moment: the device it powers restarts. Only when PoE control is allowed.",
+        "fr": "Coupe le PoE du port un instant : l'appareil qu'il alimente redémarre. Seulement si la commande du PoE est autorisée.",
+        "de": "Unterbricht das PoE des Ports kurz: Das versorgte Gerät startet neu. Nur wenn die PoE-Steuerung erlaubt ist.",
+        "es": "Corta el PoE del puerto un momento: el dispositivo que alimenta se reinicia. Solo si el control del PoE está permitido."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "switch",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Switch",
+            "fr": "Switch",
+            "de": "Switch",
+            "es": "Switch"
+          },
+          "required": true
+        },
+        {
+          "key": "port",
+          "type": "number",
+          "label": {
+            "en": "Port",
+            "fr": "Port",
+            "de": "Port",
+            "es": "Puerto"
+          },
+          "required": true,
+          "min": 1,
+          "max": 52
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "switch",
+      "label": {
+        "en": "NETGEAR switch",
+        "fr": "Switch NETGEAR",
+        "de": "NETGEAR-Switch",
+        "es": "Switch NETGEAR"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Ports up, PoE power and the state of each port; a button restarts a PoE port.",
+        "fr": "Ports actifs, puissance PoE et état de chaque port ; un bouton redémarre un port PoE.",
+        "de": "Aktive Ports, PoE-Leistung und Zustand jedes Ports; ein Knopf startet einen PoE-Port neu.",
+        "es": "Puertos activos, potencia PoE y estado de cada puerto; un botón reinicia un puerto PoE."
+      },
+      "icon": "server",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "switch",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Switch (empty: the first one)",
+            "fr": "Switch (vide : le premier)",
+            "de": "Switch (leer: der erste)",
+            "es": "Switch (vacío: el primero)"
+          },
+          "required": false
+        },
+        {
+          "key": "ports",
+          "type": "select",
+          "label": {
+            "en": "Ports shown",
+            "fr": "Ports affichés",
+            "de": "Angezeigte Ports",
+            "es": "Puertos mostrados"
+          },
+          "required": false,
+          "default": "connected",
+          "options": [
+            {
+              "value": "connected",
+              "label": {
+                "en": "Connected ports",
+                "fr": "Ports connectés",
+                "de": "Verbundene Ports",
+                "es": "Puertos conectados"
+              }
+            },
+            {
+              "value": "all",
+              "label": {
+                "en": "All the ports",
+                "fr": "Tous les ports",
+                "de": "Alle Ports",
+                "es": "Todos los puertos"
+              }
+            }
+          ]
+        },
+        {
+          "key": "show_poe",
+          "type": "boolean",
+          "label": {
+            "en": "Show the PoE power",
+            "fr": "Afficher la puissance PoE",
+            "de": "PoE-Leistung anzeigen",
+            "es": "Mostrar la potencia PoE"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_restart",
+          "type": "boolean",
+          "label": {
+            "en": "Show the restart button",
+            "fr": "Afficher le bouton de redémarrage",
+            "de": "Neustart-Knopf anzeigen",
+            "es": "Mostrar el botón de reinicio"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
