@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Added
 
 - NETGEAR Plus switches (GS305EP, GS308EP, GS316EP, GS108Ev4…) read through
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 - "Test the connection", and documentation in English, French, German and
   Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-netgear-plus/commits/main
+[Unreleased]: https://github.com/guim31/gladys-netgear-plus/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-netgear-plus/releases/tag/v1.0.0
