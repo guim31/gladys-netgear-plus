@@ -339,6 +339,19 @@ export class NetgearHub {
   }
 
   async applyReading(state, reading, at) {
+    if (reading.poeSkipped) {
+      // The PoE pages failed this time: keep what the last reading said, so
+      // the device does not lose its PoE features for one reading.
+      const previous = new Map((state.reading?.ports ?? []).map((port) => [port.port, port.poe]));
+      reading = {
+        ...reading,
+        ports: reading.ports.map((port) => ({ ...port, poe: previous.get(port.port) ?? null })),
+      };
+      // Never read yet: the switch is not published until its PoE is known.
+      state.poePending = !state.reading;
+    } else {
+      state.poePending = false;
+    }
     const id = switchPlatformId(reading, state.target.label);
     if (state.info && state.info.id !== id) {
       logger.info(`Switch ${this.label(state)}: another switch answers at this address`);
@@ -482,6 +495,9 @@ export class NetgearHub {
   }
 
   async publishDevices({ force = false } = {}) {
+    if ([...this.switches.values()].some((state) => state.poePending)) {
+      return; // a switch whose PoE is not known yet: the next reading publishes
+    }
     const seen = new Set();
     const devices = [];
     for (const state of this.switches.values()) {
@@ -585,7 +601,9 @@ export class NetgearHub {
     const now = this.now();
     const changed = (last, value, rate) =>
       rate
-        ? // A traffic rate moves at every reading: only a real change counts.
+        ? // A traffic rate moves at every reading: only a real change counts,
+          // and always a start or a stop (to or from 0).
+          (value === 0) !== (last.value === 0) ||
           Math.abs(value - last.value) >= Math.max(RATE_DEADBAND_MBPS, last.value * 0.1)
         : last.value !== value;
     const wanted = this.stateEntries().filter(({ externalId, value, rate }) => {

@@ -357,3 +357,50 @@ test('the traffic rates are published on a real change only, within 240 states a
   await later(w, 0.5);
   assert.ok(w.hub.sent.length <= 240, `${w.hub.sent.length} states in a minute`);
 });
+
+test('PoE pages failing for one reading: the PoE features stay, nothing published without them', async (t) => {
+  const w = await world(t, { connect: false });
+  const fake = w.switch;
+  const original = fake.handleCgi.bind(fake);
+  let fail = true;
+  fake.handleCgi = (request, response, url, form) =>
+    fail && url.pathname === '/PoEPortConfig.cgi'
+      ? fake.send(response, 500, 'busy')
+      : original(request, response, url, form);
+  await w.gladys.connect();
+  await w.app.ready;
+  assert.equal(w.fake.discoveredDevices.length, 0, 'not published while its PoE is unknown');
+  fail = false;
+  await later(w, 1);
+  const count = () =>
+    w.fake.discoveredDevices[0].features.filter((f) => f.external_id.endsWith('_poe')).length;
+  assert.equal(count(), 8);
+  const publications = w.fake.requests.filter((r) => /discover/.test(r.path)).length;
+  fail = true;
+  w.hub.switches.values().next().value.client.hasPoe = null; // a new probe, as after a new login
+  await later(w, 1);
+  assert.equal(count(), 8, 'the PoE features of the last reading are kept');
+  assert.equal(
+    w.fake.requests.filter((r) => /discover/.test(r.path)).length,
+    publications,
+    'no new publication without PoE',
+  );
+});
+
+test('a traffic rate going to 0 or leaving 0 is always published', async (t) => {
+  const w = await world(t);
+  await createAll(w);
+  const rx = ids(w.gladys).feature('port_1_rx');
+  const state = w.hub.switches.values().next().value;
+  state.rates.set(1, { rx: 0.05, tx: 0 });
+  await w.hub.publishStates();
+  assert.equal(w.fake.lastState(rx), 0.05, 'from 0');
+  state.rates.set(1, { rx: 0, tx: 0 });
+  await w.hub.publishStates();
+  assert.equal(w.fake.lastState(rx), 0, 'to 0');
+  state.rates.set(1, { rx: 0.03, tx: 0 });
+  await w.hub.publishStates();
+  state.rates.set(1, { rx: 0.06, tx: 0 });
+  await w.hub.publishStates();
+  assert.equal(w.fake.lastState(rx), 0.03, 'a small move stays under the dead band');
+});

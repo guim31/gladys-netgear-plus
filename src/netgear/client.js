@@ -255,10 +255,11 @@ export class SwitchClient {
       }
       const statistics = parsers.statistics(await this.page(pages.statistics));
       const poe = await this.readPoe(dashboard.model ?? this.model);
+      const poeSkipped = Boolean(poe?.skipped);
       const ports = dashboard.ports.map((port) => {
         const counters = statistics.get(port.port);
-        const config = poe?.config.get(port.port);
-        const status = poe?.status.get(port.port);
+        const config = poe?.config?.get(port.port);
+        const status = poe?.status?.get(port.port);
         return {
           ...port,
           rxBytes: counters?.rxBytes ?? null,
@@ -274,6 +275,8 @@ export class SwitchClient {
       });
       return {
         family: this.family,
+        // The PoE pages failed this time: the PoE of the ports is unknown, not absent.
+        poeSkipped,
         model: dashboard.model ?? this.model,
         name: dashboard.name,
         serial: dashboard.serial,
@@ -312,7 +315,7 @@ export class SwitchClient {
         return null;
       }
       if (this.hasPoe === null && err.kind !== ERROR_KINDS.UNREACHABLE) {
-        return null;
+        return { skipped: true };
       }
       throw err;
     }
