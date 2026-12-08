@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-netgear-plus",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "NETGEAR Plus switches integration for Gladys Assistant: link, traffic and PoE of each port, PoE control.",
   "type": "module",
   "main": "index.js",
   "scripts": {

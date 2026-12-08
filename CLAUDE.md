@@ -31,16 +31,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (src/app.js registers the handlers)
+src/app.js                        every SDK handler, the hub behind them
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/hub.js                        the switches: timer, states, triggers, PoE commands, report
+src/devices.js                    the Gladys device of a switch (features, external ids, names)
+src/netgear/client.js             one switch: login, pages of its family, PoE commands, session
+src/netgear/parse.js              readers of the HTML pages of the two firmware families
+src/netgear/http.js               one HTTP request (node:http, no redirect followed)
+src/netgear/errors.js             error kinds (unreachable, auth, sessions, unsupported, protocol)
+src/scenes.js                     scene action handlers (manifest `scene_actions`)
+src/widgets.js                    dashboard widget handler (manifest `widgets`)
+src/texts.js                      four-language texts of the code
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/helpers/fakeSwitch.js        a fake switch: real HTTP server serving captured pages
+test/fixtures/switches/           pages of GS308EP, GS108Ev4, GS316EPP (py-netgear-plus, anonymized)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +265,26 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## NETGEAR Plus : protocole et pièges (12/2026)
+
+- Pas d'API : l'interface web, en HTTP. Connexion (py-netgear-plus, `merge_hash`) : MD5 du mot de passe et du
+  `rand` de la page de connexion entrelacés caractère par caractère. Famille « cgi » (GS305EP/GS308EP(P),
+  GS108Ev4/GS308Ev4) : `POST /login.cgi password=…` → cookie `SID` (ou `GS108SID`), puis `dashboard.cgi`,
+  `portStatistics.cgi`, `PoEPortConfig.cgi`, `getPoePortStatus.cgi`. Famille « iss » (GS316EP(P)) : page de
+  connexion à `/`, `POST /homepage.html LoginPassword=…` → jeton `Gambit` dans la page, renvoyé en paramètre de
+  chaque requête (et en champ de chaque POST), cookie `gambitCookie`.
+- Session expirée : la page demandée revient en 200 avec « Redirect to Login » (cgi) ou un script vers
+  `/wmi/login` (iss) ; le client se reconnecte une fois. Les switchs gardent très peu de sessions : la session
+  est conservée entre les lectures, fermée à l'arrêt (`logout`), et un refus du mot de passe attend 5 min.
+- Les compteurs de `portStatistics.cgi` sont en deux mots de 32 bits (haut, bas) par valeur ; ceux de l'iss en
+  clair. Le trafic publié est un débit moyen (Mbit/s) entre deux lectures, rien après une remise à zéro.
+- Commande PoE cgi : renvoyer les réglages actuels du port (lus sur `PoEPortConfig.cgi`, avec le `hash` du
+  formulaire), seul `ADMIN_MODE` change ; py-netgear-plus envoie des valeurs fixes qui écrasent la priorité et
+  le mode. Réponse attendue : `SUCCESS`. Iss : `TYPE=submitPoe`, limite actuelle en dixièmes de watt.
+- Pas de boucle de scènes : après une commande PoE sur un port, « Port de switch tombé » se tait pour ce port
+  quelques minutes.
+- Les champs de formulaire d'un bouton de widget (`action.fields`) veulent des libellés multilingues (objets),
+  pas des chaînes déjà traduites : `validateWidgetContent` le signale.
+- Non pris en charge (le test de connexion le dit) : anciens firmwares `*.htm` (GS105E, GS108Ev3, GS308E v1–3),
+  JGS5xx (HMAC-MD5), MS305E/MS308E (API JSON).
