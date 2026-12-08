@@ -59,6 +59,10 @@ export const HUB_TIMINGS = {
 };
 
 const MAX_STATES_PER_REQUEST = 100;
+// What this integration sends at most per minute: the core takes 300.
+const STATES_PER_MINUTE = 240;
+// A traffic rate is published again when it moves by 0.1 Mbit/s or 10 %.
+const RATE_DEADBAND_MBPS = 0.1;
 // Readings in a row without an answer before "switch unreachable" fires: one
 // timeout under load is not an outage.
 const UNREACHABLE_READINGS = 2;
@@ -255,6 +259,13 @@ export class NetgearHub {
     );
   }
 
+  /** Forget the client of a switch, closing its session (a switch holds very few). */
+  async dropClient(state) {
+    const client = state.client;
+    state.client = null;
+    await client?.logout().catch(() => {});
+  }
+
   createClient(state) {
     return new SwitchClient({
       target: state.target,
@@ -296,15 +307,23 @@ export class NetgearHub {
     } else {
       logger.debug(`Switch ${this.label(state)}: ${err.message} (again)`);
     }
-    if (err.kind === ERROR_KINDS.AUTH || err.kind === ERROR_KINDS.SESSIONS) {
+    if (
+      err.kind === ERROR_KINDS.AUTH ||
+      err.kind === ERROR_KINDS.SESSIONS ||
+      err.kind === ERROR_KINDS.UNSUPPORTED
+    ) {
+      // Nothing changes before a reconfiguration or a while: no login at every reading.
       state.retryAfter = this.now() + this.timings.authRetryMs;
     }
     if (err.kind !== ERROR_KINDS.UNREACHABLE) {
-      // Start again from the login page next time.
-      state.client = null;
+      // Start again from the login page next time, closing the session first.
+      await this.dropClient(state);
     }
-    // The traffic rates restart from the next two readings.
+    // The traffic rates restart from the next two readings, and the first
+    // reading after an outage is the reference of "port down" (no burst while
+    // the devices start again).
     state.counters = null;
+    state.links = new Map();
     if (state.everReached) {
       state.failures += 1;
       state.downSince ??= this.now();
@@ -496,7 +515,9 @@ export class NetgearHub {
     for (const feature of device.features ?? []) {
       this.published.delete(feature.external_id);
     }
+    this.transports.delete(device.external_id);
     await this.publishStates();
+    await this.publishTransports();
     this.gladys.requestWidgetRefresh(WIDGET_KEYS.SWITCH);
   }
 
@@ -520,9 +541,9 @@ export class NetgearHub {
   /** Every value to publish: { externalId, value }. */
   stateEntries() {
     const entries = [];
-    const add = (externalId, value) => {
+    const add = (externalId, value, rate = false) => {
       if (value !== null && value !== undefined && Number.isFinite(value)) {
-        entries.push({ externalId, value });
+        entries.push({ externalId, value, rate });
       }
     };
     for (const state of this.switches.values()) {
@@ -543,8 +564,8 @@ export class NetgearHub {
         add(feature(PORT_FEATURES.LINK), port.link ? 1 : 0);
         add(feature(PORT_FEATURES.SPEED), port.speedMbps);
         const rates = state.rates.get(port.port);
-        add(feature(PORT_FEATURES.RX), rates?.rx);
-        add(feature(PORT_FEATURES.TX), rates?.tx);
+        add(feature(PORT_FEATURES.RX), rates?.rx, true);
+        add(feature(PORT_FEATURES.TX), rates?.tx, true);
         if (port.poe) {
           add(feature(PORT_FEATURES.POE), port.poe.enabled ? 1 : 0);
           add(feature(PORT_FEATURES.POE_POWER), round(port.poe.powerW ?? 0, 1));
@@ -562,13 +583,31 @@ export class NetgearHub {
       ),
     );
     const now = this.now();
-    const due = this.stateEntries().filter(({ externalId, value }) => {
+    const changed = (last, value, rate) =>
+      rate
+        ? // A traffic rate moves at every reading: only a real change counts.
+          Math.abs(value - last.value) >= Math.max(RATE_DEADBAND_MBPS, last.value * 0.1)
+        : last.value !== value;
+    const wanted = this.stateEntries().filter(({ externalId, value, rate }) => {
       if (!created.has(externalId)) {
         return false; // Gladys would drop it, and count it in its quota
       }
       const last = this.published.get(externalId);
-      return !last || last.value !== value || now - last.at >= this.timings.heartbeatMs;
+      return !last || changed(last, value, rate) || now - last.at >= this.timings.heartbeatMs;
     });
+    // The core takes 300 states a minute: keep a margin, links and PoE first,
+    // the traffic rates after (a rate left out goes at the next reading).
+    this.sent = (this.sent ?? []).filter((at) => now - at < 60_000);
+    const room = Math.max(0, STATES_PER_MINUTE - this.sent.length);
+    const due = [
+      ...wanted.filter((entry) => !entry.rate),
+      ...wanted.filter((entry) => entry.rate),
+    ].slice(0, room);
+    if (due.length < wanted.length) {
+      this.problem('budget', `${wanted.length - due.length} states postponed (300 a minute)`);
+    } else {
+      this.resolved('budget');
+    }
     for (let at = 0; at < due.length; at += MAX_STATES_PER_REQUEST) {
       const batch = due.slice(at, at + MAX_STATES_PER_REQUEST);
       try {
@@ -580,6 +619,7 @@ export class NetgearHub {
         );
         for (const { externalId, value } of batch) {
           this.published.set(externalId, { value, at: now });
+          this.sent.push(now);
         }
         this.resolved('states');
       } catch (err) {
@@ -716,7 +756,7 @@ export class NetgearHub {
       }
       logger.warn(`Switch ${this.label(state)}: ${err.message}`);
       if (err.kind !== ERROR_KINDS.UNREACHABLE) {
-        state.client = null;
+        await this.dropClient(state);
       }
       throw new ActionFailure(
         inEvery((language) =>

@@ -305,9 +305,13 @@ export class SwitchClient {
       this.hasPoe = true;
       return { config, status };
     } catch (err) {
-      // A first probe that fails says "no PoE"; later, a failure is a failure.
-      if (this.hasPoe === null && err.kind !== ERROR_KINDS.UNREACHABLE) {
+      // Only a missing page says "no PoE". Another failure of the first probe
+      // skips the PoE of this reading, and the next reading probes again.
+      if (this.hasPoe === null && err.status === 404) {
         this.hasPoe = false;
+        return null;
+      }
+      if (this.hasPoe === null && err.kind !== ERROR_KINDS.UNREACHABLE) {
         return null;
       }
       throw err;
@@ -371,18 +375,17 @@ export class SwitchClient {
             DISCONNECT_TYPE: 'NOTSET',
           };
         }
-        // The fields of the "PoE > Config" form, sent back with their current
-        // values (a port never configured reads 0 where the form needs a mode).
-        const keep = (value, fallback) => (value && value !== '0' ? value : fallback);
+        // The fields of the "PoE > Config" form, sent back exactly as read; a
+        // default (py-netgear-plus) only for a field the page does not show.
         return {
           ACTION: 'Apply',
           portID: port - 1,
           ADMIN_MODE: on ? 1 : 0,
           PORT_PRIO: current.priority ?? '0',
-          POW_MOD: keep(current.powerMode, '3'),
+          POW_MOD: current.powerMode ?? '3',
           POW_LIMT_TYP: current.limitType ?? '2',
-          DETEC_TYP: keep(current.detection, '2'),
-          DISCONNECT_TYP: 2,
+          DETEC_TYP: current.detection ?? '2',
+          DISCONNECT_TYP: current.longerDetect ?? '2',
           hash: hash ?? '',
         };
       });

@@ -232,7 +232,7 @@ export function parseCgiStatistics(html) {
 /**
  * PoEPortConfig.cgi: per PoE port, the administrative state and the settings
  * a change must send back unchanged.
- * @returns {Map<number, { enabled: boolean, priority, powerMode, limitType, detection }>}
+ * @returns {Map<number, { enabled: boolean, priority, powerMode, limitType, detection, longerDetect }>}
  */
 export function parseCgiPoeConfig(html) {
   const result = new Map();
@@ -247,6 +247,7 @@ export function parseCgiPoeConfig(html) {
       powerMode: inputValue(chunk, 'class', 'pwrMode'),
       limitType: inputValue(chunk, 'class', 'pwrLimitType'),
       detection: inputValue(chunk, 'class', 'detecType'),
+      longerDetect: inputValue(chunk, 'class', 'longerDetect'),
     });
   }
   return result;
@@ -272,6 +273,10 @@ export function parseCgiPoeStatus(html) {
 }
 
 // --- iss family -----------------------------------------------------------------------
+
+// The port number of an iss PoE page, also when nested and followed by its
+// name ("<span …><span …>1&nbsp;-&nbsp;Port_1", seen on the MS108EUP).
+const PORT_NUMBER = /class="bold-title port-number">\s*(?:<span[^>]*>\s*)*(\d+)/i;
 
 /** The value next to a "light-title" label of the iss pages. */
 function issLabelled(text, label) {
@@ -319,7 +324,7 @@ export function parseIssDashboard(html) {
 export function parseIssStatistics(html) {
   const result = new Map();
   const pattern =
-    /<tr>\s*<td>\s*<span[^>]*>\s*(\d+)\s*<\/span>\s*<\/td>\s*<td>\s*(\d+)\s*<\/td>\s*<td>\s*(\d+)\s*<\/td>/gi;
+    /<tr>\s*<td>\s*(?:<span[^>]*>\s*)+(\d+)[^<]*(?:<\/span>\s*)+<\/td>\s*<td>\s*(\d+)\s*<\/td>\s*<td>\s*(\d+)\s*<\/td>/gi;
   for (const match of String(html ?? '').matchAll(pattern)) {
     result.set(Number(match[1]), { rxBytes: Number(match[2]), txBytes: Number(match[3]) });
   }
@@ -334,7 +339,7 @@ export function parseIssStatistics(html) {
 export function parseIssPoeConfig(html) {
   const result = new Map();
   for (const chunk of chunks(html, /<div class="port-wrap port-led-wrap">/g)) {
-    const port = integer(/class="bold-title port-number">\s*(\d+)\s*</i.exec(chunk)?.[1]);
+    const port = integer(PORT_NUMBER.exec(chunk)?.[1]);
     const state = /class="bold-title admin-state">([^<]*)</i.exec(chunk)?.[1];
     if (port === null || state === undefined) {
       continue;
@@ -354,7 +359,7 @@ export function parseIssPoeConfig(html) {
 export function parseIssPoeStatus(html) {
   const result = new Map();
   for (const chunk of chunks(html, /<div class="port-wrap port-led-wrap">/g)) {
-    const port = integer(/class="bold-title port-number">\s*(\d+)\s*</i.exec(chunk)?.[1]);
+    const port = integer(PORT_NUMBER.exec(chunk)?.[1]);
     if (port === null) {
       continue;
     }

@@ -21,7 +21,7 @@ Cette intégration n'est pas affiliée à NETGEAR.
   en charge :
   - la famille « cgi » : GS305EP, GS305EPP, GS308EP, GS308EPP, GS108Ev4,
     GS308Ev4 ;
-  - la famille « iss » : GS316EP, GS316EPP (sans doute aussi le MS108EUP).
+  - la famille « iss » : GS316EP, GS316EPP.
 - Le mot de passe de leur interface web (imprimé sous le switch tant que vous
   ne l'avez pas changé), et une adresse fixe pour chaque switch dans votre box.
 

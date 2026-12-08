@@ -136,6 +136,12 @@ export const ACTION_TEXT = {
     de: 'Die PoE-Steuerung ist aus: Aktiviere „PoE-Steuerung erlauben“ in der Konfiguration der Integration.',
     es: 'El control del PoE está desactivado: marque «Permitir el control del PoE» en la configuración de la integración.',
   },
+  badState: {
+    en: 'PoE state not understood: "on" or "off".',
+    fr: 'État du PoE incompris : « on » ou « off ».',
+    de: 'PoE-Zustand nicht verstanden: „on“ oder „off“.',
+    es: 'Estado del PoE no válido: «on» u «off».',
+  },
   readOnly: {
     en: 'Read only: only the PoE of a port can be controlled.',
     fr: "Lecture seule : seul le PoE d'un port peut être commandé.",

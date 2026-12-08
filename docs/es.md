@@ -21,7 +21,7 @@ Esta integración no está afiliada a NETGEAR.
   compatibles:
   - la familia «cgi»: GS305EP, GS305EPP, GS308EP, GS308EPP, GS108Ev4,
     GS308Ev4;
-  - la familia «iss»: GS316EP, GS316EPP (probablemente también el MS108EUP).
+  - la familia «iss»: GS316EP, GS316EPP.
 - La contraseña de su interfaz web (impresa debajo del switch hasta que la
   cambie), y una dirección fija para cada switch en su router.
 

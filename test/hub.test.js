@@ -293,3 +293,67 @@ test('a switch removed from the configuration is logged out', async (t) => {
   assert.equal(w.switches[1].sessions.size, 0);
   assert.equal(w.fake.discoveredDevices.length, 1);
 });
+
+test('set_poe_port takes "on" or "off" only: anything else never cuts the power', async (t) => {
+  const w = await world(t, { extraConfig: { allow_poe_control: true } });
+  await createAll(w);
+  const { device } = poeFeature(w, 1);
+  let ack = await w.fake.sceneAction('set_poe_port', {
+    switch: device.external_id,
+    port: 1,
+    state: 'ON',
+  });
+  assert.equal(ack.success, true, JSON.stringify(ack.error));
+  assert.equal(w.switch.posts.at(-1).ADMIN_MODE, '1');
+  const posts = w.switch.posts.length;
+  ack = await w.fake.sceneAction('set_poe_port', {
+    switch: device.external_id,
+    port: 1,
+    state: '1',
+  });
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /État du PoE incompris/);
+  assert.equal(w.switch.posts.length, posts);
+});
+
+test('no "port down" burst when a switch comes back from an outage', async (t) => {
+  const w = await world(t);
+  w.switch.offline = true;
+  await later(w, 1);
+  await later(w, 1);
+  w.switch.offline = false;
+  for (const port of [1, 2, 3, 4]) {
+    w.switch.setPortDown(port); // the devices are still starting
+  }
+  await later(w, 1);
+  assert.equal(w.fake.sceneEvents.filter((e) => e.key === 'port_down').length, 0);
+});
+
+test('a session is closed before the client is dropped, and an unsupported switch is not retried at once', async (t) => {
+  const w = await world(t);
+  const fake = w.switch;
+  const original = fake.handleCgi.bind(fake);
+  fake.handleCgi = (request, response, url, form) =>
+    url.pathname === '/dashboard.cgi'
+      ? fake.send(response, 404, 'Not Found')
+      : original(request, response, url, form);
+  fake.expireSessions();
+  await later(w, 1);
+  assert.equal(fake.sessions.size, 0, 'logged out');
+  const logins = fake.logins;
+  await later(w, 1);
+  assert.equal(fake.logins, logins, 'not retried before the delay');
+  assert.match(w.fake.connectionStatus.message.en, /not supported/);
+});
+
+test('the traffic rates are published on a real change only, within 240 states a minute', async (t) => {
+  const w = await world(t, { models: ['GS316EPP', 'GS308EP', 'GS108Ev4'] });
+  await createAll(w);
+  for (const s of w.switches) {
+    s.capture = 1;
+  }
+  w.hub.sent = [];
+  await later(w, 0.5);
+  await later(w, 0.5);
+  assert.ok(w.hub.sent.length <= 240, `${w.hub.sent.length} states in a minute`);
+});

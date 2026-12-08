@@ -19,7 +19,7 @@ This integration is not affiliated with NETGEAR.
 - One or more NETGEAR Plus switches of the two supported firmware families:
   - the "cgi" family: GS305EP, GS305EPP, GS308EP, GS308EPP, GS108Ev4,
     GS308Ev4;
-  - the "iss" family: GS316EP, GS316EPP (MS108EUP probably too).
+  - the "iss" family: GS316EP, GS316EPP.
 - The password of their web interface (printed under the switch until you
   change it), and a fixed address for each switch in your router.
 

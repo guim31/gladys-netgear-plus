@@ -249,3 +249,16 @@ test('logout closes the session on the switch', async (t) => {
   await c.logout();
   assert.equal(fake.sessions.size, 0);
 });
+
+test('a failed first PoE probe is not taken for "no PoE"', async (t) => {
+  const { fake, client: c } = await client(t, 'GS308EP');
+  const original = fake.handleCgi.bind(fake);
+  let fail = true;
+  fake.handleCgi = (request, response, url, form) =>
+    fail && url.pathname === '/PoEPortConfig.cgi'
+      ? fake.send(response, 500, 'busy')
+      : original(request, response, url, form);
+  assert.ok((await c.read()).ports.every((p) => p.poe === null));
+  fail = false;
+  assert.equal((await c.read()).ports.filter((p) => p.poe).length, 8);
+});

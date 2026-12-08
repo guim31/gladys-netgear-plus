@@ -21,7 +21,7 @@ Diese Integration ist nicht mit NETGEAR verbunden.
   Firmware-Familien:
   - die „cgi“-Familie: GS305EP, GS305EPP, GS308EP, GS308EPP, GS108Ev4,
     GS308Ev4;
-  - die „iss“-Familie: GS316EP, GS316EPP (vermutlich auch MS108EUP).
+  - die „iss“-Familie: GS316EP, GS316EPP.
 - Das Passwort ihrer Weboberfläche (unter dem Switch aufgedruckt, bis du es
   änderst) und eine feste Adresse für jeden Switch in deinem Router.
 

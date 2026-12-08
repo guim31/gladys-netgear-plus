@@ -10,9 +10,18 @@
 // No outputs. A command never fires "port down" for its port (no scene loop).
 // -----------------------------------------------------------------------------
 
+import { ACTION_TEXT, ActionFailure } from './texts.js';
+
 export const SCENE_ACTIONS = {
   async set_poe_port(hub, { fields = {} }) {
-    await hub.setPoe(fields.switch, fields.port, fields.state === 'on');
+    // Only "on" or "off": anything else (a scene variable gone wrong) never cuts the power.
+    const state = String(fields.state ?? '')
+      .trim()
+      .toLowerCase();
+    if (state !== 'on' && state !== 'off') {
+      throw new ActionFailure(ACTION_TEXT.badState);
+    }
+    await hub.setPoe(fields.switch, fields.port, state === 'on');
   },
   async power_cycle_poe_port(hub, { fields = {} }) {
     await hub.cyclePoe(fields.switch, fields.port);
